@@ -1,0 +1,284 @@
+// =============================================================================
+// Retail Sales & Customer Performance Analysis — Power BI DAX Measures
+// =============================================================================
+// Dataset: Olist Brazilian E-Commerce (Delivered Realized Sales, BRL / R$)
+// Model:   Star schema imported from `powerbi/exports/*.csv`
+//            - FactSales    (110,197 rows — 1 row = 1 delivered item unit)
+//            - FactOrders   ( 96,478 rows — 1 row = 1 delivered order)
+//            - DimDate      (    730 rows — 2016-09-01 to 2018-08-31, mark as Date Table)
+//            - DimProduct   ( 32,216 rows — 1 row = 1 delivered SKU)
+//            - DimCustomer  ( 93,358 rows — 1 row = 1 person-level customer, masked ID)
+//            - DimGeography (unique customer region/state/city rows)
+//
+// Setup tip: Create a blank table named `_Measures` (Enter Data -> blank) to
+// house all measures neatly. Format currency measures as `R$ #,##0.00` (BRL).
+// =============================================================================
+
+
+// -----------------------------------------------------------------------------
+// 1. Core Executive KPIs (Page 1 & Cross-Tool Reconciliation)
+// -----------------------------------------------------------------------------
+
+Total Revenue =
+SUM ( FactSales[revenue] )
+
+Total Freight =
+SUM ( FactSales[freight_value] )
+
+Total Gross Value =
+SUM ( FactSales[gross_value] )
+
+Total Orders =
+DISTINCTCOUNT ( FactSales[order_id] )
+
+Total Units Sold =
+SUM ( FactSales[quantity] )
+
+Average Order Value =
+DIVIDE ( [Total Revenue], [Total Orders] )
+
+Average Gross Order Value =
+DIVIDE ( [Total Gross Value], [Total Orders] )
+
+Average Items per Order =
+DIVIDE ( [Total Units Sold], [Total Orders] )
+
+Freight % of Revenue =
+DIVIDE ( [Total Freight], [Total Revenue] )
+
+
+// -----------------------------------------------------------------------------
+// 2. Time Intelligence & Growth Measures (Page 2 — Requires DimDate marked as Date Table)
+// -----------------------------------------------------------------------------
+
+Monthly Revenue =
+CALCULATE (
+    [Total Revenue],
+    VALUES ( DimDate[year_month] )
+)
+
+Previous Month Revenue =
+CALCULATE (
+    [Total Revenue],
+    DATEADD ( DimDate[date_iso], -1, MONTH )
+)
+
+MoM Revenue Growth % =
+VAR PrevRev = [Previous Month Revenue]
+RETURN
+    IF (
+        NOT ISBLANK ( PrevRev ) && PrevRev > 0,
+        DIVIDE ( [Total Revenue] - PrevRev, PrevRev ),
+        BLANK ()
+    )
+
+Previous Quarter Revenue =
+CALCULATE (
+    [Total Revenue],
+    DATEADD ( DimDate[date_iso], -1, QUARTER )
+)
+
+QoQ Revenue Growth % =
+VAR PrevQ = [Previous Quarter Revenue]
+RETURN
+    IF (
+        NOT ISBLANK ( PrevQ ) && PrevQ > 0,
+        DIVIDE ( [Total Revenue] - PrevQ, PrevQ ),
+        BLANK ()
+    )
+
+Previous Year Revenue =
+CALCULATE (
+    [Total Revenue],
+    DATEADD ( DimDate[date_iso], -1, YEAR )
+)
+
+YoY Revenue Growth % =
+VAR PrevY = [Previous Year Revenue]
+RETURN
+    IF (
+        NOT ISBLANK ( PrevY ) && PrevY > 0,
+        DIVIDE ( [Total Revenue] - PrevY, PrevY ),
+        BLANK ()
+    )
+
+Previous Period Orders =
+CALCULATE (
+    [Total Orders],
+    DATEADD ( DimDate[date_iso], -1, MONTH )
+)
+
+MoM Order Growth % =
+VAR PrevOrd = [Previous Period Orders]
+RETURN
+    IF (
+        NOT ISBLANK ( PrevOrd ) && PrevOrd > 0,
+        DIVIDE ( [Total Orders] - PrevOrd, PrevOrd ),
+        BLANK ()
+    )
+
+Cumulative Revenue =
+CALCULATE (
+    [Total Revenue],
+    FILTER (
+        ALLSELECTED ( DimDate[date_iso] ),
+        DimDate[date_iso] <= MAX ( DimDate[date_iso] )
+    )
+)
+
+
+// -----------------------------------------------------------------------------
+// 3. Product & Category Share / Pareto Measures (Page 3)
+// -----------------------------------------------------------------------------
+
+Revenue Share % =
+DIVIDE (
+    [Total Revenue],
+    CALCULATE ( [Total Revenue], ALLSELECTED ( DimProduct ) )
+)
+
+Category Revenue Share % =
+DIVIDE (
+    [Total Revenue],
+    CALCULATE ( [Total Revenue], ALLSELECTED ( DimProduct[category] ) )
+)
+
+Category Cumulative Revenue % =
+VAR CurrentRev = [Total Revenue]
+VAR AllCats =
+    ADDCOLUMNS (
+        ALLSELECTED ( DimProduct[category] ),
+        "@CatRev", CALCULATE ( [Total Revenue] )
+    )
+VAR RunningRev =
+    SUMX (
+        FILTER ( AllCats, [@CatRev] >= CurrentRev ),
+        [@CatRev]
+    )
+VAR TotalAllCats =
+    SUMX ( AllCats, [@CatRev] )
+RETURN
+    DIVIDE ( RunningRev, TotalAllCats )
+
+Average Unit Price =
+DIVIDE ( [Total Revenue], [Total Units Sold] )
+
+Active Products =
+DISTINCTCOUNT ( FactSales[product_key] )
+
+
+// -----------------------------------------------------------------------------
+// 4. Customer Performance & Dynamic Repeat Measures (Page 4)
+// -----------------------------------------------------------------------------
+
+Unique Customers =
+DISTINCTCOUNT ( FactSales[customer_key] )
+
+Orders per Customer =
+DIVIDE ( [Total Orders], [Unique Customers] )
+
+Average Revenue per Customer =
+DIVIDE ( [Total Revenue], [Unique Customers] )
+
+// Dynamic Repeat Customers respects active Date/Category/Region slicers
+Repeat Customers =
+VAR CustOrderCounts =
+    SUMMARIZE (
+        FactSales,
+        FactSales[customer_key],
+        "@OrdCnt", DISTINCTCOUNT ( FactSales[order_id] )
+    )
+RETURN
+    COUNTROWS ( FILTER ( CustOrderCounts, [@OrdCnt] >= 2 ) )
+
+One-Time Customers =
+VAR CustOrderCounts =
+    SUMMARIZE (
+        FactSales,
+        FactSales[customer_key],
+        "@OrdCnt", DISTINCTCOUNT ( FactSales[order_id] )
+    )
+RETURN
+    COUNTROWS ( FILTER ( CustOrderCounts, [@OrdCnt] = 1 ) )
+
+Repeat Customer Rate % =
+DIVIDE ( [Repeat Customers], [Unique Customers] )
+
+Repeat Customer Revenue =
+VAR RepeatKeys =
+    SELECTCOLUMNS (
+        FILTER (
+            SUMMARIZE (
+                FactSales,
+                FactSales[customer_key],
+                "@OrdCnt", DISTINCTCOUNT ( FactSales[order_id] )
+            ),
+            [@OrdCnt] >= 2
+        ),
+        "customer_key", FactSales[customer_key]
+    )
+RETURN
+    CALCULATE ( [Total Revenue], TREATAS ( RepeatKeys, FactSales[customer_key] ) )
+
+Repeat Customer Revenue Share % =
+DIVIDE ( [Repeat Customer Revenue], [Total Revenue] )
+
+
+// -----------------------------------------------------------------------------
+// 5. Regional, Freight & Delivery Diagnostic Measures (Page 5 — Uses FactOrders)
+// -----------------------------------------------------------------------------
+
+Regional Revenue Share % =
+DIVIDE (
+    [Total Revenue],
+    CALCULATE ( [Total Revenue], ALLSELECTED ( DimGeography[customer_region] ) )
+)
+
+Inter-State Revenue Share % =
+DIVIDE (
+    CALCULATE ( [Total Revenue], FactSales[is_interstate] = 1 ),
+    [Total Revenue]
+)
+
+Average Review Score =
+AVERAGE ( FactOrders[review_score] )
+
+Reviewed Orders =
+CALCULATE (
+    COUNTROWS ( FactOrders ),
+    FactOrders[has_review] = 1
+)
+
+Late Orders =
+CALCULATE (
+    COUNTROWS ( FactOrders ),
+    FactOrders[is_late_delivery] = 1
+)
+
+Late Delivery Rate % =
+DIVIDE (
+    [Late Orders],
+    CALCULATE (
+        COUNTROWS ( FactOrders ),
+        NOT ISBLANK ( FactOrders[is_late_delivery] )
+    )
+)
+
+Median Delivery Days =
+MEDIAN ( FactOrders[actual_delivery_days] )
+
+Median Freight Ratio =
+MEDIAN ( FactOrders[freight_ratio] )
+
+Avg Review (On-Time) =
+CALCULATE (
+    AVERAGE ( FactOrders[review_score] ),
+    FactOrders[is_late_delivery] = 0
+)
+
+Avg Review (Late) =
+CALCULATE (
+    AVERAGE ( FactOrders[review_score] ),
+    FactOrders[is_late_delivery] = 1
+)
+

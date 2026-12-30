@@ -1,0 +1,30 @@
+# Retail Sales & Customer Performance Analysis
+# Dependency specification (compatible with Python 3.11+ and verified on Python 3.14.6)
+
+# Core data manipulation
+pandas>=2.2.0
+numpy>=1.26.0
+
+# Visualization
+matplotlib>=3.8.0
+seaborn>=0.13.0
+
+# Excel file support (.xlsx)
+openpyxl>=3.1.0
+
+# SQL & database layer (sqlite3 is included in the Python standard library)
+SQLAlchemy>=2.0.0
+
+# Statistical / diagnostic analysis (PRD FR-11)
+scipy>=1.11.0
+
+# Optional environment configuration
+python-dotenv>=1.0.0
+
+# Jupyter notebooks
+jupyter>=1.0.0
+notebook>=7.0.0
+ipykernel>=6.29.0
+
+# Automated testing
+pytest>=8.0.0

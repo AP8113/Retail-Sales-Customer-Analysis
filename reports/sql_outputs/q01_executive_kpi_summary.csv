@@ -1,0 +1,2 @@
+total_revenue,distinct_orders,average_order_value,total_units_sold,total_freight_brl,total_gross_value_brl,distinct_customers,min_order_date,max_order_date
+13221498.11,96478,137.04,110197,2202965.54,15424463.65,93358,2016-09-15,2018-08-29

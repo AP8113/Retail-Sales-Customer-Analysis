@@ -1,0 +1,6 @@
+customer_region,total_revenue,distinct_orders,average_order_value,total_units_sold,distinct_customers
+Southeast,8648409.57,66200,130.64,75732,63994
+South,1901973.11,13814,137.68,15880,13383
+Northeast,1497083.78,9044,165.53,10087,8813
+Central-West,846956.7,5624,150.6,6480,5449
+North,327074.95,1796,182.11,2018,1742

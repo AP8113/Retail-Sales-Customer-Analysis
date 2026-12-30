@@ -1,0 +1,84 @@
+# ==============================================================================
+# Git Ignore Rules — Retail Sales & Customer Performance Analysis
+# ==============================================================================
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+.conda/
+
+# Environment variables & secrets (keep .env.example committed)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.secret
+
+# Raw, interim, and processed datasets (do not commit until license/sharing verified)
+data/raw/*
+!data/raw/.gitkeep
+data/interim/*
+!data/interim/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+
+# Common data & database binaries anywhere in the repo
+*.db
+*.sqlite
+*.sqlite3
+*.parquet
+*.feather
+*.pkl
+*.pickle
+
+# Python cache & build artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+*/.ipynb_checkpoints/
+
+# Power BI temporary / local cache files
+*.tmp
+~$*
+*.abf
+powerbi/exports/*
+!powerbi/exports/.gitkeep
+
+# Office temporary lock files
+~$*.xlsx
+~$*.docx
+~$*.pptx
+
+# IDE & editor settings
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS generated files
+Thumbs.db
+Desktop.ini
+.DS_Store
+ehthumbs.db
+
+# Logs & temporary exports
+*.log
+logs/
+tmp/
+temp/
